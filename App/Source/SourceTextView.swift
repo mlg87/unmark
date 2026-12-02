@@ -238,6 +238,25 @@ final class SourceNSTextView: NSTextView {
         return allowed
     }
 
+    /// Return on a bullet-list line continues the list, or ends it on an empty bullet (#267). The edit goes through
+    /// `shouldChangeText` and `didChangeText` like typing does, so it starts the preview interval and is one undo step.
+    override func insertNewline(_ sender: Any?) {
+        let selection = selectedRange()
+        guard selection.length == 0, !hasMarkedText(), let textStorage,
+            (textStorage.delegate as? SourceHighlighting)?.isInCodeOrFrontMatter(textStorage, at: selection.location)
+                != true,
+            let edit = ListContinuation.edit(in: textStorage.mutableString, caret: selection.location)
+        else {
+            super.insertNewline(sender)
+            return
+        }
+        guard shouldChangeText(in: edit.range, replacementString: edit.replacement) else { return }
+        textStorage.replaceCharacters(in: edit.range, with: edit.replacement)
+        didChangeText()
+        setSelectedRange(NSRange(location: edit.range.location + (edit.replacement as NSString).length, length: 0))
+        scrollRangeToVisible(selectedRange())
+    }
+
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
         guard let window else { return }

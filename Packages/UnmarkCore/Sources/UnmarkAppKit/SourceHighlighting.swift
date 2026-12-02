@@ -64,6 +64,18 @@ public final class SourceHighlighting: NSObject, NSTextStorageDelegate {
         }
     }
 
+    /// Whether the line holding `location` is inside a fenced code block or front matter, where markdown such as a
+    /// list bullet is only text. Reads the state stored with the line, so the text storage must have been highlighted.
+    public func isInCodeOrFrontMatter(_ textStorage: NSTextStorage, at location: Int) -> Bool {
+        let line = MarkdownHighlighter.lineRange(
+            in: textStorage.mutableString, containing: NSRange(location: location, length: 0))
+        guard line.length > 0 else { return false }
+        switch storedState(of: textStorage, at: line.location) {
+        case .fence, .frontMatter: return true
+        case .documentStart, .body: return false
+        }
+    }
+
     private func storedState(of textStorage: NSTextStorage, at location: Int) -> MarkdownHighlighter.BlockState {
         textStorage.attribute(Self.blockStateKey, at: location, effectiveRange: nil) as? MarkdownHighlighter.BlockState
             ?? .body

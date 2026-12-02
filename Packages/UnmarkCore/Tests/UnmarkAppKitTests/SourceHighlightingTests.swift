@@ -46,6 +46,19 @@ struct SourceHighlightingTests {
         }
     }
 
+    @Test func tellsCodeAndFrontMatterLinesFromBody() throws {
+        let text = "---\ntags:\n- a\n---\n- b\n```\n- c\n```\n- d" as NSString
+        let source = try makeSource(text as String)
+        let textStorage = try #require(source.textView.textStorage)
+        func inCode(_ line: String) -> Bool {
+            source.highlighting.isInCodeOrFrontMatter(textStorage, at: text.range(of: line).location + 1)
+        }
+        #expect(inCode("- a"))
+        #expect(!inCode("- b"))
+        #expect(inCode("- c"))
+        #expect(!inCode("- d"))
+    }
+
     @Test func typingInsideAHeadingKeepsTheCaretAfterEachCharacter() throws {
         let text = "# Title\n\n## Bug found\n\nNext line\n"
         let source = try makeSource(text)
