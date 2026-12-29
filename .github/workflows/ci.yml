@@ -1,4 +1,4 @@
-# Four jobs run side by side so a run takes as long as its slowest, app (#163). The `ci` job at the end is the
+# Three jobs run side by side so a run takes as long as its slowest, app (#163). The `ci` job at the end is the
 # required status check for `main` (see README "Continuous integration").
 name: CI
 
@@ -45,48 +45,6 @@ jobs:
       # when KaTeX leaves its lazy chunk (unmark-1793451433078-17-487f189f).
       - name: Renderer build
         run: pnpm --dir renderer build
-
-  # The marketing site (#182). Its build fetches the latest release, so it fails when that lookup does.
-  site:
-    runs-on: ubuntu-latest
-    # Lighthouse's six page loads take about two minutes of it (unmark-2rg.12).
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v7
-
-      # Vite and Vitest need Node >= 22.12.
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-
-      - uses: pnpm/action-setup@v6
-        with:
-          package_json_file: site/package.json
-          cache: true
-          cache_dependency_path: site/pnpm-lock.yaml
-
-      - name: Install site dependencies
-        run: pnpm --dir site install --frozen-lockfile
-
-      - name: Site typecheck
-        run: pnpm --dir site typecheck
-
-      - name: Site tests
-        run: pnpm --dir site test
-
-      # The token lifts the releases/latest lookup off the runner IP's unauthenticated rate limit. The build ends with
-      # scripts/check-budget.mjs, which fails it when the scripts or the page outgrow their size budget (unmark-2rg.12).
-      - name: Site build
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: pnpm --dir site build
-
-      # Three Lighthouse runs of each built page, against site/lighthouserc.json (unmark-2rg.12). Accessibility, best
-      # practices, and SEO fail the job below 0.95, as does any contrast, heading-order, or alt-text failure. Performance
-      # only warns: its score swings between runs on a shared runner, and this job is part of the required check.
-      - name: Site Lighthouse
-        working-directory: site
-        run: pnpm dlx @lhci/cli@0.16.1 autorun
 
   # Every check that needs a Mac but not the built app, so none of them delays the app job.
   checks:
@@ -402,7 +360,7 @@ jobs:
   # dependency failed and counts a skipped required check as passing, so this one always runs and fails unless every
   # job above succeeded. That includes a cancelled run.
   ci:
-    needs: [renderer, site, checks, app]
+    needs: [renderer, checks, app]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5

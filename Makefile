@@ -25,12 +25,12 @@ SWIFT_SOURCES := App CLI Packages scripts
 lint:
 	swift format lint -s -r $(SWIFT_SOURCES)
 	swiftlint lint --strict --quiet
-	pnpm --dir renderer exec biome check --error-on-warnings . ../site
+	pnpm --dir renderer exec biome check --error-on-warnings .
 
 format:
 	swift format format -i -r $(SWIFT_SOURCES)
 	swiftlint lint --fix --quiet
-	pnpm --dir renderer exec biome check --write . ../site
+	pnpm --dir renderer exec biome check --write .
 
 # The two references every skill carries (#230). unmark-docs holds the originals, and
 # renderer/test/skills.test.ts fails when a copy differs.

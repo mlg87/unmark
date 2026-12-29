@@ -7,7 +7,7 @@
   },
   "files": {
     "ignoreUnknown": false,
-    "includes": ["renderer/**", "site/**"]
+    "includes": ["renderer/**"]
   },
   "formatter": {
     "enabled": true,

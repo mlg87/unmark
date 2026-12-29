@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <a href="https://unmarkeditor.com"><b>Website</b></a> ·
+  <a href="https://unmark.masoncod.es"><b>Website</b></a> ·
   <a href="https://github.com/mlg87/unmark/releases/latest"><b>Download</b></a> ·
   <a href="#install"><b>Install</b></a> ·
   <a href="#command-line"><b>Command line</b></a> ·
@@ -264,8 +264,6 @@ make format      # apply swift-format, SwiftLint, and Biome fixes
 | `Packages/UnmarkCore/` | Swift package: `UnmarkCore`, pure unit-tested logic (no AppKit or WebKit), and `UnmarkAppKit`, the AppKit pieces whose tests drive a real text view, such as the Source's syntax coloring |
 | `renderer/` | pnpm package that bundles the markdown renderer into `App/Resources/Renderer/` |
 | `renderer/patches/` | `pnpm patch` fixes to dependencies, applied by `pnpm install` |
-| `site/` | pnpm package for the marketing site: Vite and React, prerendered to static HTML in `site/dist/` with the latest release's DMG link fetched at build time |
-| `site/infra/` | CloudFormation stack that hosts the site on S3 and CloudFront's Free plan at `unmarkeditor.com`, and its deploy script; see [`docs/website.md`](docs/website.md) |
 | `scripts/` | Build and release scripts; `scripts/ci/` holds helpers the CI workflow runs, `scripts/release/` the DMG build |
 | `skills/` | The documentation skills for coding agents, one folder each in the Agent Skills format. `renderer/test/skills.test.ts` checks them, and `make sync-skills` copies the two shared references into each. |
 | `Artwork/` | The owner's app icon artwork, square and at least 1024 px; `swift scripts/generate-app-icon.swift` renders `AppIcon.appiconset` from it. `Artwork/mark-3d/` holds 3D renders of the `#` mark (front-left, front, top), 2048 px with transparent backgrounds, for the website (#194) |
@@ -297,21 +295,20 @@ A file the app hasn't listed as open 10 s after the open call, and 4 s after its
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` runs on every pull request and every push to `main`. Four jobs run side by side, so a run takes as long as the slowest of them, `app` (#163). A fifth job, `ci`, waits for those four and fails unless each one succeeded:
+`.github/workflows/ci.yml` runs on every pull request and every push to `main`. Three jobs run side by side, so a run takes as long as the slowest of them, `app` (#163). A fourth job, `ci`, waits for those three and fails unless each one succeeded:
 
 ```mermaid
 flowchart LR
-    trigger(["pull request or push to main"]) --> renderer & site & checks & app
-    renderer & site & checks & app --> ci
+    trigger(["pull request or push to main"]) --> renderer & checks & app
+    renderer & checks & app --> ci
     ci -->|required by the main: baseline ruleset| merge(["merge to main"])
 ```
 
-`renderer` and `site` run on `ubuntu-latest`; `checks` and `app` run on `macos-15` with Xcode 16.4.
+`renderer` runs on `ubuntu-latest`; `checks` and `app` run on `macos-15` with Xcode 16.4.
 
 | Job | What it runs |
 | --- | --- |
 | `renderer` | The renderer tests except the timed one, then the renderer build, which fails if a dependency exceeds its entry-chunk size budget in `renderer/build.mjs`. |
-| `site` | Typechecks, tests, and builds the site. The build fails if the latest GitHub release has no `Unmark-*.dmg` asset or the lookup fails, so the site never ships a dead download button, or if the page's JavaScript passes 150 KB gzipped or `index.html` passes 60 KB (`site/scripts/check-budget.mjs`). Then Lighthouse runs on the built pages (`site/lighthouserc.json`) and fails the job if accessibility, best practices, or SEO score below 0.95; performance is reported but never fails it. |
 | `checks` | `make lint`, `make test`, the timed renderer test (`test/keystroke-to-preview.test.ts`, whose budget is calibrated to this runner), and `scripts/perf/keystroke-to-preview.swift` for the record: its figure never fails the build (see [below](#keystroke-to-preview-on-the-oldest-mac)). |
 | `app` | An ad-hoc signed universal Release build, and every check that needs it (below). |
 
